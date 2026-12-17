@@ -1,0 +1,43 @@
+{
+  "k": 4,
+  "features": [
+    "ndsi",
+    "ndwi",
+    "delta_ndsi",
+    "delta_ndwi"
+  ],
+  "cluster_to_label": {
+    "0": "Roca/suelo desnudo",
+    "1": "Nieve/hielo estable",
+    "2": "Retroceso glaciar",
+    "3": "Laguna en expansión"
+  },
+  "pixel_area_km2": 0.0004,
+  "resolucion_m": 20,
+  "bbox_wgs84": [
+    -71.3,
+    -13.88,
+    -71.18,
+    -13.76
+  ],
+  "escenas": {
+    "historica": {
+      "id": "S2A_MSIL2A_20220628T145741_R039_T19LBE_20220629T070926",
+      "fecha": "2022-06-28",
+      "nubes_escena": 0.001599,
+      "limpios_en_recorte": 1.0
+    },
+    "intermedia": {
+      "id": "S2A_MSIL2A_20240717T145731_R039_T19LBE_20240717T212135",
+      "fecha": "2024-07-17",
+      "nubes_escena": 0.001384,
+      "limpios_en_recorte": 1.0
+    },
+    "reciente": {
+      "id": "S2C_MSIL2A_20260826T145721_R039_T19LBE_20260826T194109",
+      "fecha": "2026-08-26",
+      "nubes_escena": 0.002535,
+      "limpios_en_recorte": 1.0
+    }
+  }
+}

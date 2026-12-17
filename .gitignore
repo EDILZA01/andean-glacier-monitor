@@ -1,0 +1,19 @@
+# Python / virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+
+# Local MLflow database and raw export bundle (active artifacts live in data/ and models/)
+mlflow.db
+vilcanota_artefactos/

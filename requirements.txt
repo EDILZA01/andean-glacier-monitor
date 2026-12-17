@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+streamlit
+folium
+streamlit-folium
+scikit-learn
+pandas
+pyarrow
+joblib
+mlflow
+pytest
+httpx
+requests
