@@ -17,3 +17,4 @@ Thumbs.db
 # Local MLflow database and raw export bundle (active artifacts live in data/ and models/)
 mlflow.db
 vilcanota_artefactos/
+dataset_base_completo.csv

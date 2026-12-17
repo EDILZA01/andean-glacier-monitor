@@ -16,6 +16,8 @@ MODELS_DIR = ROOT_DIR / "models"
 
 SCALER_PATH = MODELS_DIR / "scaler.pkl"
 MODEL_PATH = MODELS_DIR / "kmeans_model.pkl"
+PCA_PATH = MODELS_DIR / "pca_model.pkl"
+ISO_FOREST_PATH = MODELS_DIR / "isolation_forest.pkl"
 MAPPING_PATH = MODELS_DIR / "cluster_mapping.json"
 
 DEFAULT_SAMPLE_PATH = "data/sample/glacier_features.parquet"
@@ -44,6 +46,8 @@ class ModelRegistry:
     def __init__(self) -> None:
         self.scaler: Any = None
         self.kmeans: Any = None
+        self.pca: Any = None
+        self.iso_forest: Any = None
         self.cluster_labels: dict[int, str] = dict(DEFAULT_CLUSTER_LABELS)
         self.feature_cols: list[str] = list(DEFAULT_FEATURE_COLS)
         self.pixel_area_km2: float = DEFAULT_PIXEL_AREA_KM2
@@ -52,6 +56,14 @@ class ModelRegistry:
     @property
     def is_loaded(self) -> bool:
         return self.scaler is not None and self.kmeans is not None
+
+    @property
+    def pca_loaded(self) -> bool:
+        return self.pca is not None
+
+    @property
+    def anomaly_loaded(self) -> bool:
+        return self.iso_forest is not None
 
     def _load_mapping(self) -> None:
         """Load cluster_mapping.json if present, otherwise retain defaults."""
@@ -82,11 +94,15 @@ class ModelRegistry:
         try:
             self.scaler = joblib.load(SCALER_PATH)
             self.kmeans = joblib.load(MODEL_PATH)
+            self.pca = joblib.load(PCA_PATH) if PCA_PATH.exists() else None
+            self.iso_forest = joblib.load(ISO_FOREST_PATH) if ISO_FOREST_PATH.exists() else None
             self._load_mapping()
             self.load_error = None
         except Exception as exc:  # pragma: no cover - defensive load guard
             self.scaler = None
             self.kmeans = None
+            self.pca = None
+            self.iso_forest = None
             self.load_error = f"Failed to load model artifacts: {exc}"
 
 
@@ -124,10 +140,14 @@ class PredictRequest(BaseModel):
 
 
 class PredictionItem(BaseModel):
-    """Predicted cluster ID and human-readable label."""
+    """Predicted cluster ID, label, optional PCA coordinates, and anomaly flag."""
 
     cluster: int
     label: str
+    pca_1: float | None = None
+    pca_2: float | None = None
+    is_anomaly: bool = False
+    anomaly_score: float | None = None
 
 
 class PredictResponse(BaseModel):
@@ -168,6 +188,8 @@ class BatchPredictResponse(BaseModel):
     file_path: str
     total_pixels: int
     total_area_km2: float
+    anomaly_count: int
+    anomaly_percentage: float
     alert: bool
     alert_threshold_pct: float
     alert_reasons: list[str]
@@ -213,15 +235,39 @@ def _resolve_parquet_path(raw_path: str) -> Path:
     return resolved
 
 
-def _predict_dataframe(df: pd.DataFrame) -> list[int]:
-    """Scale feature columns and return predicted cluster IDs."""
+def _predict_dataframe(
+    df: pd.DataFrame,
+) -> tuple[list[int], list[tuple[float | None, float | None]], list[bool], list[float | None]]:
+    """Scale features and run KMeans clustering, PCA projection, and Isolation Forest."""
     scaler, kmeans = _require_models()
     features = df[registry.feature_cols].to_numpy()
     scaled = scaler.transform(features)
-    if hasattr(kmeans, "cluster_centers_"):
-        scaled = scaled.astype(kmeans.cluster_centers_.dtype, copy=False)
-    clusters = kmeans.predict(scaled)
-    return [int(c) for c in clusters]
+
+    scaled_km = (
+        scaled.astype(kmeans.cluster_centers_.dtype, copy=False)
+        if hasattr(kmeans, "cluster_centers_")
+        else scaled
+    )
+    clusters = [int(c) for c in kmeans.predict(scaled_km)]
+
+    if registry.pca_loaded:
+        coords = registry.pca.transform(scaled)
+        pca_coords: list[tuple[float | None, float | None]] = [
+            (round(float(row[0]), 4), round(float(row[1]), 4)) for row in coords
+        ]
+    else:
+        pca_coords = [(None, None)] * len(clusters)
+
+    if registry.anomaly_loaded:
+        iso_preds = registry.iso_forest.predict(scaled)
+        iso_scores = registry.iso_forest.decision_function(scaled)
+        anomalies = [bool(p == -1) for p in iso_preds]
+        scores: list[float | None] = [round(float(s), 4) for s in iso_scores]
+    else:
+        anomalies = [False] * len(clusters)
+        scores = [None] * len(clusters)
+
+    return clusters, pca_coords, anomalies, scores
 
 
 @app.get("/")
@@ -251,6 +297,8 @@ def health_check() -> dict[str, Any]:
     response: dict[str, Any] = {
         "status": "ok",
         "models_loaded": registry.is_loaded,
+        "pca_loaded": registry.pca_loaded,
+        "anomaly_model_loaded": registry.anomaly_loaded,
         "expected_clusters": expected_clusters,
     }
     if registry.load_error:
@@ -270,6 +318,12 @@ def get_metadata() -> dict[str, Any]:
         },
         "pixel_area_km2": registry.pixel_area_km2,
         "mapping_loaded_from_file": MAPPING_PATH.exists(),
+        "pca_explained_variance_ratio": (
+            [round(float(v), 4) for v in registry.pca.explained_variance_ratio_]
+            if registry.pca_loaded
+            else None
+        ),
+        "anomaly_model": "IsolationForest(contamination=0.05)" if registry.anomaly_loaded else None,
     }
 
 
@@ -280,10 +334,17 @@ def predict(payload: PredictRequest) -> PredictResponse:
         [obs.model_dump() for obs in payload.observations],
         columns=registry.feature_cols,
     )
-    clusters = _predict_dataframe(df)
+    clusters, pca_coords, anomalies, scores = _predict_dataframe(df)
     predictions = [
-        PredictionItem(cluster=c, label=registry.cluster_labels.get(c, f"Cluster {c}"))
-        for c in clusters
+        PredictionItem(
+            cluster=c,
+            label=registry.cluster_labels.get(c, f"Cluster {c}"),
+            pca_1=pc[0],
+            pca_2=pc[1],
+            is_anomaly=anom,
+            anomaly_score=score,
+        )
+        for c, pc, anom, score in zip(clusters, pca_coords, anomalies, scores)
     ]
     return PredictResponse(count=len(predictions), predictions=predictions)
 
@@ -306,8 +367,10 @@ def predict_batch(payload: BatchPredictRequest) -> BatchPredictResponse:
             detail="Parquet file contains zero rows.",
         )
 
-    clusters = _predict_dataframe(df)
+    clusters, _, anomalies, _ = _predict_dataframe(df)
     total_pixels = len(clusters)
+    anomaly_count = sum(1 for a in anomalies if a)
+    anomaly_percentage = round((anomaly_count / total_pixels) * 100.0, 2)
     counts = pd.Series(clusters).value_counts().to_dict()
 
     summaries: list[ClusterSummary] = []
@@ -338,6 +401,8 @@ def predict_batch(payload: BatchPredictRequest) -> BatchPredictResponse:
         file_path=str(parquet_path.relative_to(ROOT_DIR)).replace("\\", "/"),
         total_pixels=total_pixels,
         total_area_km2=round(total_pixels * registry.pixel_area_km2, 4),
+        anomaly_count=anomaly_count,
+        anomaly_percentage=anomaly_percentage,
         alert=len(alert_reasons) > 0,
         alert_threshold_pct=payload.alert_threshold_pct,
         alert_reasons=alert_reasons,
