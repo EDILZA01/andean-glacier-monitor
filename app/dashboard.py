@@ -47,6 +47,44 @@ DEFAULT_CLUSTER_LABELS: dict[int, str] = {
 
 COLOR_PALETTE = ["#a8a29e", "#38bdf8", "#f97316", "#2563eb", "#34d399", "#a78bfa"]
 
+PERU_CORDILLERAS: dict[str, dict[str, Any]] = {
+    "Cordillera Vilcanota — Ausangate (Cusco) [Trained AOI]": {
+        "lat": -13.810,
+        "lon": -71.240,
+        "zoom": 11,
+        "in_aoi": True,
+        "default_obs": {"ndsi": 0.72, "ndwi": -0.15, "delta_ndsi": -0.05, "delta_ndwi": 0.02},
+    },
+    "Peru National Overview (All Glaciated Ranges)": {
+        "lat": -12.000,
+        "lon": -74.000,
+        "zoom": 6,
+        "in_aoi": False,
+        "default_obs": {"ndsi": 0.35, "ndwi": 0.20, "delta_ndsi": -0.35, "delta_ndwi": 0.25},
+    },
+    "Cordillera Blanca — Pastoruri (Áncash)": {
+        "lat": -9.926,
+        "lon": -77.193,
+        "zoom": 10,
+        "in_aoi": False,
+        "default_obs": {"ndsi": 0.22, "ndwi": 0.18, "delta_ndsi": -0.52, "delta_ndwi": 0.30},
+    },
+    "Cordillera Huaytapallana (Junín)": {
+        "lat": -11.918,
+        "lon": -75.048,
+        "zoom": 10,
+        "in_aoi": False,
+        "default_obs": {"ndsi": 0.40, "ndwi": 0.42, "delta_ndsi": -0.25, "delta_ndwi": 0.55},
+    },
+    "Cordillera Apolobamba — Ananea (Puno)": {
+        "lat": -14.667,
+        "lon": -69.517,
+        "zoom": 10,
+        "in_aoi": False,
+        "default_obs": {"ndsi": 0.68, "ndwi": -0.10, "delta_ndsi": -0.12, "delta_ndwi": 0.08},
+    },
+}
+
 TRANSLATIONS: dict[str, dict[str, str]] = {
     "English": {
         "lang_label": "Language / Idioma",
@@ -120,6 +158,10 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "view_data": "View Filtered Pixel Data (first 5,000 rows)",
         "dl_pred": "Download Filtered Predictions (CSV)",
         "dl_sum": "Download Cluster Summary (CSV)",
+        "peru_region_label": "Peru Cordillera / Region Focus",
+        "live_coord_title": "Live Prediction for Selected Coordinate",
+        "aoi_mode_badge": "Data Mode: Real Sentinel-2 AOI Pixels (Vilcanota)",
+        "sim_mode_badge": "Data Mode: Live Model Inference (Outside Vilcanota AOI)",
     },
     "Español": {
         "lang_label": "Language / Idioma",
@@ -193,6 +235,10 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "view_data": "Ver Datos Filtrados (primeras 5,000 filas)",
         "dl_pred": "Descargar Predicciones Filtradas (CSV)",
         "dl_sum": "Descargar Resumen por Cluster (CSV)",
+        "peru_region_label": "Enfoque Cordillera / Región del Perú",
+        "live_coord_title": "Predicción en Vivo para la Coordenada Seleccionada",
+        "aoi_mode_badge": "Modo: Píxeles Reales Sentinel-2 AOI (Vilcanota)",
+        "sim_mode_badge": "Modo: Inferencia en Vivo del Modelo (Fuera de AOI Vilcanota)",
     },
 }
 
@@ -518,8 +564,9 @@ def build_cluster_map(
     df: pd.DataFrame,
     cluster_labels: dict[int, str],
     highlight_point: tuple[float, float] | None = None,
+    zoom_start: int = 11,
 ) -> tuple[folium.Map, int, int]:
-    """Create a satellite Folium map with click-to-inspect support."""
+    """Create a satellite Folium map across Peru with click-to-inspect support."""
     total_rows = len(df)
     map_df = df.sample(n=MAX_MAP_POINTS, random_state=42) if total_rows > MAX_MAP_POINTS else df
 
@@ -528,10 +575,20 @@ def build_cluster_map(
 
     fmap = folium.Map(
         location=[center_lat, center_lon],
-        zoom_start=12 if highlight_point else 11,
+        zoom_start=zoom_start,
         tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
         attr="Esri World Imagery",
     )
+
+    # Reference pins for major Peruvian glaciated cordilleras
+    for region_name, info in PERU_CORDILLERAS.items():
+        if "Overview" in region_name:
+            continue
+        folium.Marker(
+            location=[info["lat"], info["lon"]],
+            tooltip=region_name,
+            icon=folium.Icon(color="blue" if info["in_aoi"] else "cadetblue", icon="info-sign"),
+        ).add_to(fmap)
 
     for row in map_df.to_dict(orient="records"):
         cid = int(row["cluster"])
@@ -836,7 +893,7 @@ def main() -> None:
     )
 
     # ------------------------------------------------------------------
-    # TAB 1: Satellite Map + Click-to-Inspect Location Window
+    # TAB 1: Peru Geospatial Inspector & Live Prediction
     # ------------------------------------------------------------------
     with tab_geo:
         st.caption(t["map_tip"])
@@ -863,16 +920,31 @@ def main() -> None:
                 float(top_anom["lon"]),
             )
 
-        selected_preset = st.selectbox(
-            t["hotspot_label"],
-            options=list(preset_options.keys()),
-        )
-        highlight_pt = preset_options.get(selected_preset)
+        ctrl_col1, ctrl_col2 = st.columns([1, 1])
+        with ctrl_col1:
+            selected_region = st.selectbox(
+                t["peru_region_label"],
+                options=list(PERU_CORDILLERAS.keys()),
+            )
+        with ctrl_col2:
+            selected_preset = st.selectbox(
+                t["hotspot_label"],
+                options=list(preset_options.keys()),
+            )
+
+        region_info = PERU_CORDILLERAS[selected_region]
+        hotspot_pt = preset_options.get(selected_preset)
+        if hotspot_pt is not None:
+            highlight_pt: tuple[float, float] | None = hotspot_pt
+            map_zoom = 12
+        else:
+            highlight_pt = (float(region_info["lat"]), float(region_info["lon"]))
+            map_zoom = int(region_info["zoom"])
 
         map_col, insp_col = st.columns([3, 2])
         with map_col:
             cluster_map, plotted_rows, total_filtered = build_cluster_map(
-                filtered_df, cluster_labels, highlight_point=highlight_pt
+                filtered_df, cluster_labels, highlight_point=highlight_pt, zoom_start=map_zoom
             )
             if plotted_rows < total_filtered:
                 st.caption(
@@ -881,15 +953,15 @@ def main() -> None:
             map_state = st_folium(
                 cluster_map,
                 use_container_width=True,
-                height=480,
+                height=500,
                 returned_objects=["last_object_clicked", "last_clicked"],
             )
 
         clicked = (map_state or {}).get("last_object_clicked") or (map_state or {}).get("last_clicked")
-        if highlight_pt is not None:
-            inspect_lat, inspect_lon = highlight_pt
-        elif clicked and "lat" in clicked and "lng" in clicked:
+        if clicked and "lat" in clicked and "lng" in clicked:
             inspect_lat, inspect_lon = float(clicked["lat"]), float(clicked["lng"])
+        elif highlight_pt is not None:
+            inspect_lat, inspect_lon = highlight_pt
         else:
             inspect_lat = float(filtered_df["lat"].mean())
             inspect_lon = float(filtered_df["lon"].mean())
@@ -899,9 +971,8 @@ def main() -> None:
             st.caption(t["center_radius"].format(lat=inspect_lat, lon=inspect_lon))
             local_df = inspect_location_window(filtered_df, inspect_lat, inspect_lon)
 
-            if local_df.empty:
-                st.info(t["no_local"])
-            else:
+            if not local_df.empty:
+                st.success(t["aoi_mode_badge"])
                 local_area = len(local_df) * pixel_area_km2
                 dominant_cat = str(local_df["cluster_label"].mode().iloc[0])
                 local_anom = int(local_df["is_anomaly"].sum()) if "is_anomaly" in local_df.columns else 0
@@ -927,8 +998,30 @@ def main() -> None:
                         tooltip=["Category", "Pixels", "Area (km²)"],
                     )
                 )
-                st.altair_chart(_style_chart(local_chart, height=200), use_container_width=True)
+                st.altair_chart(_style_chart(local_chart, height=180), use_container_width=True)
                 st.dataframe(local_dist, width="stretch", hide_index=True)
+            else:
+                st.info(t["sim_mode_badge"])
+                st.markdown(f"**{t['live_coord_title']}**")
+                def_obs = region_info["default_obs"]
+                g_ndsi = st.slider("NDSI", -1.0, 1.0, float(def_obs["ndsi"]), 0.01, key="geo_ndsi")
+                g_ndwi = st.slider("NDWI", -1.0, 1.0, float(def_obs["ndwi"]), 0.01, key="geo_ndwi")
+                g_dndsi = st.slider("ΔNDSI", -2.0, 2.0, float(def_obs["delta_ndsi"]), 0.01, key="geo_dndsi")
+                g_dndwi = st.slider("ΔNDWI", -2.0, 2.0, float(def_obs["delta_ndwi"]), 0.01, key="geo_dndwi")
+
+                geo_pred = predict_single_observation(
+                    {"ndsi": g_ndsi, "ndwi": g_ndwi, "delta_ndsi": g_dndsi, "delta_ndwi": g_dndwi},
+                    feature_cols,
+                    cluster_labels,
+                )
+                gc1, gc2 = st.columns(2)
+                gc1.metric(t["pred_cat"], geo_pred["label"], f"Cluster {geo_pred['cluster']}")
+                g_anom_txt = t["anom_detected"] if geo_pred["is_anomaly"] else t["anom_normal"]
+                gc2.metric("Isolation Forest", g_anom_txt, f"Score: {geo_pred['anomaly_score']}")
+                st.caption(
+                    f"PCA 2D: `PC1={geo_pred['pca_1']}`, `PC2={geo_pred['pca_2']}` · "
+                    f"{t['inference']}: `{geo_pred['source']}`"
+                )
 
     # ------------------------------------------------------------------
     # TAB 2: Executive Altair Charts
