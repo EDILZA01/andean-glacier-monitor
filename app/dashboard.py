@@ -957,8 +957,23 @@ def main() -> None:
                 returned_objects=["last_object_clicked", "last_clicked"],
             )
 
+        if "last_region" not in st.session_state:
+            st.session_state["last_region"] = selected_region
+            st.session_state["last_preset"] = selected_preset
+
+        region_changed = (
+            st.session_state["last_region"] != selected_region
+            or st.session_state["last_preset"] != selected_preset
+        )
+        st.session_state["last_region"] = selected_region
+        st.session_state["last_preset"] = selected_preset
+
         clicked = (map_state or {}).get("last_object_clicked") or (map_state or {}).get("last_clicked")
-        if clicked and "lat" in clicked and "lng" in clicked:
+        if region_changed and highlight_pt is not None:
+            inspect_lat, inspect_lon = highlight_pt
+        elif not region_info["in_aoi"] and hotspot_pt is None and not (clicked and abs(float(clicked.get("lat", 0)) - float(region_info["lat"])) < 1.0):
+            inspect_lat, inspect_lon = float(region_info["lat"]), float(region_info["lon"])
+        elif clicked and "lat" in clicked and "lng" in clicked:
             inspect_lat, inspect_lon = float(clicked["lat"]), float(clicked["lng"])
         elif highlight_pt is not None:
             inspect_lat, inspect_lon = highlight_pt
@@ -1004,10 +1019,11 @@ def main() -> None:
                 st.info(t["sim_mode_badge"])
                 st.markdown(f"**{t['live_coord_title']}**")
                 def_obs = region_info["default_obs"]
-                g_ndsi = st.slider("NDSI", -1.0, 1.0, float(def_obs["ndsi"]), 0.01, key="geo_ndsi")
-                g_ndwi = st.slider("NDWI", -1.0, 1.0, float(def_obs["ndwi"]), 0.01, key="geo_ndwi")
-                g_dndsi = st.slider("ΔNDSI", -2.0, 2.0, float(def_obs["delta_ndsi"]), 0.01, key="geo_dndsi")
-                g_dndwi = st.slider("ΔNDWI", -2.0, 2.0, float(def_obs["delta_ndwi"]), 0.01, key="geo_dndwi")
+                region_key = selected_region.split("—")[0].strip().replace(" ", "_")
+                g_ndsi = st.slider("NDSI", -1.0, 1.0, float(def_obs["ndsi"]), 0.01, key=f"geo_ndsi_{region_key}")
+                g_ndwi = st.slider("NDWI", -1.0, 1.0, float(def_obs["ndwi"]), 0.01, key=f"geo_ndwi_{region_key}")
+                g_dndsi = st.slider("ΔNDSI", -2.0, 2.0, float(def_obs["delta_ndsi"]), 0.01, key=f"geo_dndsi_{region_key}")
+                g_dndwi = st.slider("ΔNDWI", -2.0, 2.0, float(def_obs["delta_ndwi"]), 0.01, key=f"geo_dndwi_{region_key}")
 
                 geo_pred = predict_single_observation(
                     {"ndsi": g_ndsi, "ndwi": g_ndwi, "delta_ndsi": g_dndsi, "delta_ndwi": g_dndwi},
