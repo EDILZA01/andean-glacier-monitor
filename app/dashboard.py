@@ -846,9 +846,6 @@ def main() -> None:
 
     st.title(t["hero_title"])
 
-    if fallback_notice:
-        st.info(fallback_notice)
-
     filtered_df = predicted_df[
         predicted_df[date_col].astype(str).isin(selected_dates)
         & predicted_df["cluster_label"].isin(selected_clusters)
