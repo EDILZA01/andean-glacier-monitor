@@ -802,6 +802,8 @@ def main() -> None:
     # Sidebar controls
     st.sidebar.header(t["sidebar_header"])
     cordillera_names = list(CORDILLERA_OPTIONS.keys())
+    if "pending_cordillera" in st.session_state:
+        st.session_state["active_cordillera"] = st.session_state.pop("pending_cordillera")
     if "active_cordillera" not in st.session_state:
         st.session_state["active_cordillera"] = cordillera_names[0]
 
@@ -1004,7 +1006,7 @@ def main() -> None:
             )
 
         if selected_view in CORDILLERA_OPTIONS and selected_view != selected_cordillera_label:
-            st.session_state["active_cordillera"] = selected_view
+            st.session_state["pending_cordillera"] = selected_view
             st.rerun()
 
         hotspot_pt = preset_options.get(selected_preset)
