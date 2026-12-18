@@ -70,11 +70,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "inference": "Inference",
         "resolution": "Resolution",
         "models": "Models",
-        "hero_title": "Andean Glacier Monitor — Executive Command Center",
-        "hero_subtitle": (
-            "Satellite Earth Observation & Unsupervised MLOps for tracking glacial retreat and "
-            "proglacial lagoon risk across <b>Cordillera Vilcanota / Ausangate, Peru</b>."
-        ),
+        "hero_title": "Andean Glacier Monitor",
         "no_pixels": "No pixels match the current sidebar filters.",
         "alert_high": "ALERT: High Risk threshold exceeded",
         "alert_normal": "Status Normal:",
@@ -93,8 +89,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "threshold": "Threshold",
         "tab_geo": "Satellite Map & Location Inspector",
         "tab_charts": "Spectral, Temporal & Risk Charts",
-        "tab_models": "Unsupervised Models & Live Simulator",
-        "tab_mlops": "Pipeline, MLflow & Data Export",
+        "tab_models": "Models & Live Simulator",
         "map_tip": "Click any marker on the satellite map or select a risk hotspot below to inspect a ~550m radius zone in real time.",
         "hotspot_label": "Quick Zone / Hotspot Focus",
         "hotspot_custom": "Custom Map Click / Center",
@@ -123,14 +118,6 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "pca_title": "PCA 2D Projection (`PC1` vs `PC2`)",
         "top_anom_title": "Top 15 Most Extreme Anomalies",
         "no_anom": "No anomalous pixels detected in the current filtered selection.",
-        "s2_title": "Sentinel-2 L2A Ingestion Metadata",
-        "mlflow_title": "MLflow Experiment Tracking & Model Selection (`k=2..8`)",
-        "no_mlflow": "No MLflow runs found yet.",
-        "full_summary_title": "Full AOI Training Summary (`resumen_clusters.csv` — 439,575 pixels)",
-        "export_title": "Data Explorer & CSV Export",
-        "view_data": "View Filtered Pixel Data (first 5,000 rows)",
-        "dl_pred": "Download Filtered Predictions (CSV)",
-        "dl_sum": "Download Cluster Summary (CSV)",
         "peru_region_label": "Peru Cordillera / Region Focus",
         "map_view_label": "Map Zoom / View",
         "map_view_aoi": "Active Cordillera AOI",
@@ -150,11 +137,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "inference": "Inferencia",
         "resolution": "Resolución",
         "models": "Modelos",
-        "hero_title": "Andean Glacier Monitor — Centro de Comando Ejecutivo",
-        "hero_subtitle": (
-            "Observación satelital y MLOps no supervisado para monitorear retroceso glaciar y "
-            "lagunas proglaciares en riesgo en la <b>Cordillera Vilcanota / Ausangate, Perú</b>."
-        ),
+        "hero_title": "Andean Glacier Monitor",
         "no_pixels": "Ningún píxel coincide con los filtros actuales.",
         "alert_high": "ALERTA: Umbral de Alto Riesgo superado",
         "alert_normal": "Estado Normal:",
@@ -173,8 +156,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "threshold": "Umbral",
         "tab_geo": "Mapa Satelital e Inspector de Zona",
         "tab_charts": "Gráficas Espectrales, Temporales y Riesgo",
-        "tab_models": "Modelos No Supervisados y Simulador",
-        "tab_mlops": "Pipeline, MLflow y Exportación",
+        "tab_models": "Modelos y Simulador en Vivo",
         "map_tip": "Haz clic en cualquier punto del mapa satelital o elige un punto crítico abajo para inspeccionar un radio de ~550 m en tiempo real.",
         "hotspot_label": "Enfoque Rápido / Punto Crítico",
         "hotspot_custom": "Clic en Mapa / Centro",
@@ -203,14 +185,6 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "pca_title": "Proyección PCA 2D (`PC1` vs `PC2`)",
         "top_anom_title": "Top 15 Anomalías Más Extremas",
         "no_anom": "No se detectaron píxeles anómalos en la selección actual.",
-        "s2_title": "Metadatos de Ingesta Sentinel-2 L2A",
-        "mlflow_title": "Seguimiento MLflow y Selección de Modelo (`k=2..8`)",
-        "no_mlflow": "Aún no hay ejecuciones de MLflow registradas.",
-        "full_summary_title": "Resumen Completo del AOI (`resumen_clusters.csv` — 439,575 píxeles)",
-        "export_title": "Explorador de Datos y Exportación CSV",
-        "view_data": "Ver Datos Filtrados (primeras 5,000 filas)",
-        "dl_pred": "Descargar Predicciones Filtradas (CSV)",
-        "dl_sum": "Descargar Resumen por Cluster (CSV)",
         "peru_region_label": "Enfoque Cordillera / Región del Perú",
         "map_view_label": "Vista / Zoom del Mapa",
         "map_view_aoi": "Cordillera Activa (Detalle)",
@@ -722,56 +696,6 @@ def inspect_location_window(
     return df[mask].copy()
 
 
-def get_latest_mlflow_metrics() -> dict[str, Any] | None:
-    """Read latest MLflow run metrics from ./mlflow.db or ./mlruns if available."""
-    mlflow_db = ROOT_DIR / "mlflow.db"
-    if not mlflow_db.exists() and not MLRUNS_DIR.exists():
-        return None
-
-    try:
-        import mlflow
-
-        tracking_uri = (
-            f"sqlite:///{mlflow_db.as_posix()}" if mlflow_db.exists() else MLRUNS_DIR.as_uri()
-        )
-        mlflow.set_tracking_uri(tracking_uri)
-        runs = mlflow.search_runs(
-            search_all_experiments=True,
-            order_by=["start_time DESC"],
-            max_results=1,
-        )
-        if not isinstance(runs, pd.DataFrame) or runs.empty:
-            return None
-        row = runs.iloc[0]
-        metrics = {
-            col.replace("metrics.", ""): round(float(row[col]), 4)
-            for col in runs.columns
-            if col.startswith("metrics.") and pd.notna(row[col])
-        }
-        return {
-            "run_id": row.get("run_id", "N/A"),
-            "status": row.get("status", "N/A"),
-            "metrics": metrics,
-        }
-    except Exception:
-        return None
-
-
-def find_report_csv(filename: str, cordillera: str = "vilcanota") -> pd.DataFrame | None:
-    """Find and load a CSV report from data/reports/<cordillera>/ or mlruns/."""
-    c_csv = REPORTS_DIR / cordillera / filename
-    if c_csv.exists():
-        return pd.read_csv(c_csv)
-    root_csv = REPORTS_DIR / filename
-    if root_csv.exists():
-        return pd.read_csv(root_csv)
-    if MLRUNS_DIR.exists():
-        matches = list(MLRUNS_DIR.rglob(filename))
-        if matches:
-            return pd.read_csv(matches[0])
-    return None
-
-
 def summarize_clusters(df: pd.DataFrame, pixel_area_km2: float) -> pd.DataFrame:
     """Compute per-cluster counts, coverage %, area km², and mean spectral indices."""
     total = len(df)
@@ -888,13 +812,6 @@ def main() -> None:
         value=25.0,
         step=1.0,
     )
-    st.sidebar.divider()
-    st.sidebar.markdown(f"**{t['telemetry']}**")
-    st.sidebar.caption(
-        f"- **{t['inference']}:** {inference_mode}\n"
-        f"- **{t['resolution']}:** {meta['resolution_m']}m × {meta['resolution_m']}m ({pixel_area_km2} km²/px)\n"
-        f"- **{t['models']}:** K-Means (`k={len(cluster_labels)}`), PCA (2D), Isolation Forest"
-    )
 
     qm = meta.get("quality_metrics", {})
     sil_val = qm.get("silhouette")
@@ -906,26 +823,9 @@ def main() -> None:
         else ("Good" if lang == "English" else "Buena")
     )
     conf_label = "Model Confidence" if lang == "English" else "Confianza del Modelo"
-    sil_pill = f"<span class='pill'>Silhouette: {sil_val:.4f} ({conf_tier})</span>" if sil_val else ""
 
-    # Executive Hero Banner
-    st.markdown(
-        f"""
-        <div class="exec-hero">
-            <h1>{t['hero_title']}</h1>
-            <p>{t['hero_subtitle']}</p>
-            <div class="pill-row">
-                <span class="pill">Sentinel-2 L2A · 20m</span>
-                <span class="pill">K-Means (k={len(cluster_labels)})</span>
-                <span class="pill">PCA 2D Projection</span>
-                <span class="pill">Isolation Forest</span>
-                {sil_pill}
-                <span class="pill">{t['inference']}: {inference_mode}</span>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    st.title(t["hero_title"])
+    st.caption(f"{selected_cordillera_label} · {selected_batch_label}")
 
     if fallback_notice:
         st.info(fallback_notice)
@@ -987,13 +887,12 @@ def main() -> None:
 
     summary_df = summarize_clusters(filtered_df, pixel_area_km2)
 
-    # Executive Tabs
-    tab_geo, tab_charts, tab_models, tab_mlops = st.tabs(
+    # Clean 3-Tab Layout
+    tab_geo, tab_charts, tab_models = st.tabs(
         [
             t["tab_geo"],
             t["tab_charts"],
             t["tab_models"],
-            t["tab_mlops"],
         ]
     )
 
@@ -1378,99 +1277,6 @@ def main() -> None:
                 st.dataframe(anom_df[display_cols], width="stretch", hide_index=True)
             else:
                 st.info(t["no_anom"])
-
-    # ------------------------------------------------------------------
-    # TAB 4: Satellite Pipeline, MLflow & Export
-    # ------------------------------------------------------------------
-    with tab_mlops:
-        st.subheader(t["s2_title"])
-        scenes = meta.get("scenes", {})
-        if scenes:
-            scene_rows = [
-                {
-                    "Period": period.capitalize(),
-                    "Date": info.get("fecha", "N/A"),
-                    "Sentinel-2 Scene ID": info.get("id", "N/A"),
-                    "Scene Cloud Cover (%)": round(float(info.get("nubes_escena", 0.0)) * 100, 3),
-                    "Clean AOI Pixels (%)": round(
-                        float(info.get("limpios_en_recorte", 0.0)) * 100, 1
-                    ),
-                }
-                for period, info in scenes.items()
-            ]
-            st.dataframe(pd.DataFrame(scene_rows), width="stretch", hide_index=True)
-        if meta.get("bbox_wgs84"):
-            st.caption(f"Study Area Bounding Box (WGS84): `{meta['bbox_wgs84']}`")
-
-        st.divider()
-        st.subheader(t["mlflow_title"])
-        ml_col1, ml_col2 = st.columns([1, 2])
-        with ml_col1:
-            mlflow_info = get_latest_mlflow_metrics()
-            if mlflow_info and mlflow_info["metrics"]:
-                st.markdown(f"**Latest Run ID:** `{mlflow_info['run_id']}`")
-                st.markdown(f"**Run Status:** `{mlflow_info['status']}`")
-                st.json(mlflow_info["metrics"])
-            else:
-                st.info("No MLflow runs found yet.")
-
-        with ml_col2:
-            k_metrics_df = find_report_csv("metricas_por_k.csv", cordillera=cordillera_slug)
-            if k_metrics_df is not None:
-                k_col1, k_col2 = st.columns(2)
-                with k_col1:
-                    elbow_chart = (
-                        alt.Chart(k_metrics_df)
-                        .mark_line(point=True, color="#38bdf8", strokeWidth=3)
-                        .encode(
-                            x=alt.X("k:O", title="Number of Clusters (k)"),
-                            y=alt.Y("inertia:Q", title="Inertia (Elbow)"),
-                            tooltip=["k", "inertia"],
-                        )
-                    )
-                    st.altair_chart(_style_chart(elbow_chart, height=250), width="stretch")
-                with k_col2:
-                    sil_chart = (
-                        alt.Chart(k_metrics_df)
-                        .mark_line(point=True, color="#34d399", strokeWidth=3)
-                        .encode(
-                            x=alt.X("k:O", title="Number of Clusters (k)"),
-                            y=alt.Y("silhouette:Q", title="Silhouette Score"),
-                            tooltip=["k", "silhouette"],
-                        )
-                    )
-                    st.altair_chart(_style_chart(sil_chart, height=250), use_container_width=True)
-
-        full_summary_df = find_report_csv("resumen_clusters.csv", cordillera=cordillera_slug)
-        if full_summary_df is not None:
-            st.markdown(f"**{t['full_summary_title']}**")
-            st.dataframe(full_summary_df, width="stretch", hide_index=True)
-
-        all_datasets_df = find_report_csv("resumen_datasets.csv", cordillera=cordillera_slug)
-        if all_datasets_df is not None:
-            st.markdown("**Peru 4-Cordillera Dataset Summary (`resumen_datasets.csv`)**")
-            st.dataframe(all_datasets_df, width="stretch", hide_index=True)
-
-        st.divider()
-        st.subheader(t["export_title"])
-        with st.expander(t["view_data"]):
-            st.dataframe(filtered_df.head(5000), width="stretch")
-
-        exp1, exp2 = st.columns(2)
-        with exp1:
-            st.download_button(
-                label=t["dl_pred"],
-                data=filtered_df.to_csv(index=False).encode("utf-8"),
-                file_name="andean_glacier_predictions.csv",
-                mime="text/csv",
-            )
-        with exp2:
-            st.download_button(
-                label=t["dl_sum"],
-                data=summary_df.to_csv(index=False).encode("utf-8"),
-                file_name="andean_glacier_cluster_summary.csv",
-                mime="text/csv",
-            )
 
 
 if __name__ == "__main__":
