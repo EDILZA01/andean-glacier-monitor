@@ -170,6 +170,9 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "dl_pred": "Download Filtered Predictions (CSV)",
         "dl_sum": "Download Cluster Summary (CSV)",
         "peru_region_label": "Peru Cordillera / Region Focus",
+        "map_view_label": "Map Zoom / View",
+        "map_view_aoi": "Active Cordillera AOI",
+        "map_view_peru": "Peru National Overview (All 4 Ranges)",
         "live_coord_title": "Live Prediction for Selected Coordinate",
         "aoi_mode_badge": "Data Mode: Real Sentinel-2 AOI Pixels (Vilcanota)",
         "sim_mode_badge": "Data Mode: Live Model Inference (Outside Vilcanota AOI)",
@@ -247,6 +250,9 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "dl_pred": "Descargar Predicciones Filtradas (CSV)",
         "dl_sum": "Descargar Resumen por Cluster (CSV)",
         "peru_region_label": "Enfoque Cordillera / Región del Perú",
+        "map_view_label": "Vista / Zoom del Mapa",
+        "map_view_aoi": "Cordillera Activa (Detalle)",
+        "map_view_peru": "Vista Nacional del Perú (4 Cordilleras)",
         "live_coord_title": "Predicción en Vivo para la Coordenada Seleccionada",
         "aoi_mode_badge": "Modo: Píxeles Reales Sentinel-2 AOI (Vilcanota)",
         "sim_mode_badge": "Modo: Inferencia en Vivo del Modelo (Fuera de AOI Vilcanota)",
@@ -961,8 +967,8 @@ def main() -> None:
         ctrl_col1, ctrl_col2 = st.columns([1, 1])
         with ctrl_col1:
             selected_view = st.selectbox(
-                t["peru_region_label"],
-                options=[selected_cordillera_label, "Peru National Overview (All Glaciated Ranges)"],
+                t["map_view_label"],
+                options=[t["map_view_aoi"], t["map_view_peru"]],
             )
         with ctrl_col2:
             selected_preset = st.selectbox(
@@ -974,7 +980,7 @@ def main() -> None:
         if hotspot_pt is not None:
             highlight_pt: tuple[float, float] | None = hotspot_pt
             map_zoom = 12
-        elif "Overview" in str(selected_view):
+        elif selected_view == t["map_view_peru"]:
             highlight_pt = (-12.000, -74.000)
             map_zoom = 6
         else:
