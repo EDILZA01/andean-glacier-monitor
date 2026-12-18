@@ -1,6 +1,6 @@
 {
   "cordillera": "Cordillera Apolobamba — Ananea (Puno)",
-  "k": 4,
+  "k": 5,
   "features": [
     "ndsi",
     "ndwi",
@@ -9,9 +9,10 @@
   ],
   "cluster_to_label": {
     "0": "Roca/suelo desnudo",
-    "1": "Nieve/hielo estable",
-    "2": "Retroceso glaciar",
-    "3": "Laguna en expansión"
+    "1": "Laguna en expansión",
+    "2": "Nieve/hielo estable",
+    "3": "Retroceso glaciar",
+    "4": "Roca/suelo húmedo"
   },
   "pixel_area_km2": 0.0004,
   "resolucion_m": 20,

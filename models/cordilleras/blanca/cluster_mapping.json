@@ -1,6 +1,6 @@
 {
   "cordillera": "Cordillera Blanca — Pastoruri (Áncash)",
-  "k": 4,
+  "k": 5,
   "features": [
     "ndsi",
     "ndwi",
@@ -8,10 +8,11 @@
     "delta_ndwi"
   ],
   "cluster_to_label": {
-    "0": "Roca/suelo desnudo",
-    "1": "Nieve/hielo estable",
-    "2": "Retroceso glaciar",
-    "3": "Laguna en expansión"
+    "0": "Roca/suelo húmedo",
+    "1": "Roca/suelo húmedo",
+    "2": "Roca/suelo desnudo",
+    "3": "Nieve/hielo estable",
+    "4": "Retroceso glaciar"
   },
   "pixel_area_km2": 0.0004,
   "resolucion_m": 20,

@@ -429,6 +429,8 @@ def load_cluster_metadata(cordillera: str = "vilcanota") -> dict[str, Any]:
 def _color_for_cluster(cluster_id: int, label: str) -> str:
     """Assign a consistent semantic color for each land-cover cluster."""
     lowered = label.lower()
+    if "húmedo" in lowered or "humedo" in lowered:
+        return "#64748b"
     if "rock" in lowered or "roca" in lowered:
         return "#a8a29e"
     if "snow" in lowered or "nieve" in lowered or "stable" in lowered:
