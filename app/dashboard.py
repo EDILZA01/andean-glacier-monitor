@@ -119,7 +119,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "retreat_word": "Glacial Retreat",
         "lagoon_word": "Expanding Lagoon",
         "below_thresh": "remain below the",
-        "risk_thresh": "risk threshold",
+        "risk_thresh": " risk threshold",
         "status_high": "High Risk",
         "status_normal": "Normal",
         "kpi_total": "Total Pixels Analyzed",
@@ -302,6 +302,13 @@ def apply_alpine_executive_theme() -> None:
             color: #f8fafc !important;
             font-size: 1.55rem !important;
             font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+        [data-testid="stMetric"] {
+            transition: border-color 180ms ease-out, transform 180ms ease-out;
+        }
+        [data-testid="stMetric"]:hover {
+            border-color: #38bdf8;
         }
         .exec-hero {
             background: linear-gradient(120deg, #0f172a 0%, #172554 55%, #0c4a6e 100%);
@@ -908,7 +915,7 @@ def main() -> None:
     else:
         st.success(
             f"**{t['alert_normal']}** {t['retreat_word']} ({retreat_pct:.2f}%) & {t['lagoon_word']} ({lagoon_pct:.2f}%) "
-            f"{t['below_thresh']} {alert_threshold_pct:.1f}% {t['risk_thresh']}."
+            f"{t['below_thresh']} {alert_threshold_pct:.1f}%{t['risk_thresh']}."
         )
 
     kpi1, kpi2, kpi3, kpi4, kpi5, kpi6 = st.columns(6)
@@ -1072,7 +1079,7 @@ def main() -> None:
                         tooltip=["Category", "Pixels", "Area (km²)"],
                     )
                 )
-                st.altair_chart(_style_chart(local_chart, height=180), use_container_width=True)
+                st.altair_chart(_style_chart(local_chart, height=180), width="stretch")
                 st.dataframe(local_dist, width="stretch", hide_index=True)
             else:
                 st.info(t["sim_mode_badge"])
@@ -1120,7 +1127,7 @@ def main() -> None:
                     tooltip=["Category", "Pixels", "Share (%)", "Area (km²)"],
                 )
             )
-            st.altair_chart(_style_chart(cov_chart, height=270), use_container_width=True)
+            st.altair_chart(_style_chart(cov_chart, height=270), width="stretch")
 
         with c_top2:
             st.subheader(t["batch_comp_title"])
@@ -1158,7 +1165,7 @@ def main() -> None:
                         tooltip=["Category", "Batch", "Share (%)"],
                     )
                 )
-                st.altair_chart(_style_chart(batch_chart, height=295), use_container_width=True)
+                st.altair_chart(_style_chart(batch_chart, height=295), width="stretch")
             else:
                 st.info("Both Sample and Incoming datasets are needed for batch comparison.")
 
@@ -1183,7 +1190,7 @@ def main() -> None:
                     tooltip=["Category", "Metric", "Value"],
                 )
             )
-            st.altair_chart(_style_chart(spec_chart, height=300), use_container_width=True)
+            st.altair_chart(_style_chart(spec_chart, height=300), width="stretch")
 
         with c_mid2:
             st.subheader(t["anom_cat_title"])
@@ -1197,7 +1204,7 @@ def main() -> None:
                     tooltip=["Category", "Anomalies", "Pixels"],
                 )
             )
-            st.altair_chart(_style_chart(anom_chart, height=300), use_container_width=True)
+            st.altair_chart(_style_chart(anom_chart, height=300), width="stretch")
 
         st.subheader(t["disp_title"])
         scatter_sample = (
@@ -1215,7 +1222,7 @@ def main() -> None:
                 tooltip=["cluster_label", "ndsi", "ndwi", "delta_ndsi", "delta_ndwi"],
             )
         )
-        st.altair_chart(_style_chart(disp_chart, height=340), use_container_width=True)
+        st.altair_chart(_style_chart(disp_chart, height=340), width="stretch")
 
     # ------------------------------------------------------------------
     # TAB 3: Unsupervised Models & Real-Time Pixel Simulator
@@ -1273,7 +1280,7 @@ def main() -> None:
                         tooltip=["cluster_label", "pca_1", "pca_2", "is_anomaly"],
                     )
                 )
-                st.altair_chart(_style_chart(pca_chart, height=340), use_container_width=True)
+                st.altair_chart(_style_chart(pca_chart, height=340), width="stretch")
             else:
                 st.info("Run `python src/train.py` to generate `models/pca_model.pkl`.")
 
@@ -1351,7 +1358,7 @@ def main() -> None:
                             tooltip=["k", "inertia"],
                         )
                     )
-                    st.altair_chart(_style_chart(elbow_chart, height=250), use_container_width=True)
+                    st.altair_chart(_style_chart(elbow_chart, height=250), width="stretch")
                 with k_col2:
                     sil_chart = (
                         alt.Chart(k_metrics_df)
