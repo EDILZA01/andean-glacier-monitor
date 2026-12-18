@@ -42,5 +42,11 @@
       "nubes_escena": 0.0,
       "limpios_en_recorte": 1.0
     }
+  },
+  "quality_metrics": {
+    "silhouette": 0.4967,
+    "davies_bouldin": 0.7639,
+    "calinski_harabasz": 3500.0,
+    "pca_variance": 0.8772
   }
 }

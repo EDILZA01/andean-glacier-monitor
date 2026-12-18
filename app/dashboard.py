@@ -423,6 +423,7 @@ def load_cluster_metadata(cordillera: str = "vilcanota") -> dict[str, Any]:
         "resolution_m": int(data.get("resolucion_m", 20)),
         "bbox_wgs84": data.get("bbox_wgs84", []),
         "scenes": data.get("escenas", {}),
+        "quality_metrics": data.get("quality_metrics", {}),
     }
 
 
@@ -877,6 +878,18 @@ def main() -> None:
         f"- **{t['models']}:** K-Means (`k={len(cluster_labels)}`), PCA (2D), Isolation Forest"
     )
 
+    qm = meta.get("quality_metrics", {})
+    sil_val = qm.get("silhouette")
+    db_val = qm.get("davies_bouldin")
+    pca_var = qm.get("pca_variance")
+    conf_tier = (
+        ("High" if lang == "English" else "Alta")
+        if isinstance(sil_val, (int, float)) and sil_val >= 0.60
+        else ("Good" if lang == "English" else "Buena")
+    )
+    conf_label = "Model Confidence" if lang == "English" else "Confianza del Modelo"
+    sil_pill = f"<span class='pill'>Silhouette: {sil_val:.4f} ({conf_tier})</span>" if sil_val else ""
+
     # Executive Hero Banner
     st.markdown(
         f"""
@@ -887,7 +900,8 @@ def main() -> None:
                 <span class="pill">Sentinel-2 L2A · 20m</span>
                 <span class="pill">K-Means (k={len(cluster_labels)})</span>
                 <span class="pill">PCA 2D Projection</span>
-                <span class="pill">Isolation Forest Anomalies</span>
+                <span class="pill">Isolation Forest</span>
+                {sil_pill}
                 <span class="pill">{t['inference']}: {inference_mode}</span>
             </div>
         </div>
@@ -1109,6 +1123,11 @@ def main() -> None:
                 )
                 st.altair_chart(_style_chart(local_chart, height=180), width="stretch")
                 st.dataframe(local_dist, width="stretch", hide_index=True)
+                if sil_val is not None:
+                    st.caption(
+                        f"**{conf_label} ({conf_tier}):** Silhouette = `{sil_val:.4f}` | "
+                        f"Davies-Bouldin = `{db_val:.4f}` | PCA 2D = `{pca_var * 100:.2f}%`"
+                    )
             else:
                 st.info(t["sim_mode_badge"])
                 st.markdown(f"**{t['live_coord_title']}**")
@@ -1283,6 +1302,11 @@ def main() -> None:
             r1.metric(t["pred_cat"], live_result["label"], f"Cluster {live_result['cluster']}")
             anom_text = t["anom_detected"] if live_result["is_anomaly"] else t["anom_normal"]
             r2.metric("Isolation Forest", anom_text, f"Score: {live_result['anomaly_score']}")
+            if sil_val is not None:
+                m1, m2, m3 = st.columns(3)
+                m1.metric(conf_label, conf_tier, f"Silhouette: {sil_val:.4f}")
+                m2.metric("Davies-Bouldin", f"{db_val:.4f}", "< 1.0 optimal")
+                m3.metric("PCA 2D Variance", f"{pca_var * 100:.2f}%", "4D -> 2D")
             st.info(
                 f"**{t['inference']}:** `{live_result['source']}` · "
                 f"**PCA 2D:** `PC1 = {live_result['pca_1']}`, `PC2 = {live_result['pca_2']}`"

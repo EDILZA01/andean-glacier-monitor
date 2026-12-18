@@ -150,6 +150,12 @@ def train_cordillera(name: str, data_path: Path, out_dir: Path) -> None:
     mapping_data["k"] = best_k
     mapping_data["features"] = FEATURE_COLS
     mapping_data["cluster_to_label"] = {str(k): v for k, v in cluster_to_label.items()}
+    mapping_data["quality_metrics"] = {
+        "silhouette": round(best_sil, 4),
+        "davies_bouldin": round(dbi, 4),
+        "calinski_harabasz": round(chi, 2),
+        "pca_variance": round(float(ev.sum()), 4),
+    }
     mapping_data.setdefault("pixel_area_km2", 0.0004)
     mapping_data.setdefault("resolucion_m", 20)
     with mapping_path.open("w", encoding="utf-8") as fh:
