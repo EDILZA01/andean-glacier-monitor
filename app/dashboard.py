@@ -58,44 +58,6 @@ DEFAULT_CLUSTER_LABELS: dict[int, str] = {
 
 COLOR_PALETTE = ["#a8a29e", "#38bdf8", "#f97316", "#2563eb", "#34d399", "#a78bfa"]
 
-PERU_CORDILLERAS: dict[str, dict[str, Any]] = {
-    "Cordillera Vilcanota — Ausangate (Cusco) [Trained AOI]": {
-        "lat": -13.810,
-        "lon": -71.240,
-        "zoom": 11,
-        "in_aoi": True,
-        "default_obs": {"ndsi": 0.72, "ndwi": -0.15, "delta_ndsi": -0.05, "delta_ndwi": 0.02},
-    },
-    "Peru National Overview (All Glaciated Ranges)": {
-        "lat": -12.000,
-        "lon": -74.000,
-        "zoom": 6,
-        "in_aoi": False,
-        "default_obs": {"ndsi": 0.35, "ndwi": 0.20, "delta_ndsi": -0.35, "delta_ndwi": 0.25},
-    },
-    "Cordillera Blanca — Pastoruri (Áncash)": {
-        "lat": -9.926,
-        "lon": -77.193,
-        "zoom": 10,
-        "in_aoi": False,
-        "default_obs": {"ndsi": 0.22, "ndwi": 0.18, "delta_ndsi": -0.52, "delta_ndwi": 0.30},
-    },
-    "Cordillera Huaytapallana (Junín)": {
-        "lat": -11.918,
-        "lon": -75.048,
-        "zoom": 10,
-        "in_aoi": False,
-        "default_obs": {"ndsi": 0.40, "ndwi": 0.42, "delta_ndsi": -0.25, "delta_ndwi": 0.55},
-    },
-    "Cordillera Apolobamba — Ananea (Puno)": {
-        "lat": -14.667,
-        "lon": -69.517,
-        "zoom": 10,
-        "in_aoi": False,
-        "default_obs": {"ndsi": 0.68, "ndwi": -0.10, "delta_ndsi": -0.12, "delta_ndwi": 0.08},
-    },
-}
-
 TRANSLATIONS: dict[str, dict[str, str]] = {
     "English": {
         "lang_label": "Language / Idioma",
@@ -261,12 +223,38 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 
 
 def apply_alpine_executive_theme() -> None:
-    """Apply a cohesive Deep Alpine Slate & Glacial Cyan executive theme."""
+    """Apply cohesive Deep Alpine Slate & Glacial Cyan styling per Impeccable craft floor."""
     st.markdown(
         """
         <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap');
+
+        html, body, [class*="css"] {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+        code, pre, .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        ::selection {
+            background: rgba(56, 189, 248, 0.32);
+            color: #f8fafc;
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b1320;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #263854;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #38bdf8;
+        }
         .stApp {
-            background: radial-gradient(circle at top right, #16243b 0%, #0b1320 55%, #080e18 100%);
+            background: radial-gradient(circle at 85% 5%, #16243b 0%, #0b1320 52%, #080e18 100%);
             color: #e2e8f0;
         }
         [data-testid="stSidebar"] {
@@ -277,56 +265,58 @@ def apply_alpine_executive_theme() -> None:
             color: #e2e8f0;
         }
         h1, h2, h3, h4 {
+            font-family: 'Space Grotesk', 'Inter', sans-serif !important;
             color: #f8fafc !important;
-            letter-spacing: -0.01em;
+            letter-spacing: -0.02em;
         }
         p, span, label, .stCaption {
             color: #cbd5e1;
         }
         [data-testid="stMetric"] {
-            background: linear-gradient(145deg, #162235 0%, #111b2b 100%);
+            background: linear-gradient(155deg, #162235 0%, #0f1929 100%);
             border: 1px solid #263854;
-            border-top: 3px solid #38bdf8;
             border-radius: 12px;
             padding: 14px 16px;
-            box-shadow: 0 6px 16px rgba(2, 6, 23, 0.35);
-        }
-        [data-testid="stMetricLabel"] {
-            color: #94a3b8 !important;
-            font-size: 0.82rem !important;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-        }
-        [data-testid="stMetricValue"] {
-            color: #f8fafc !important;
-            font-size: 1.55rem !important;
-            font-weight: 700;
-            font-variant-numeric: tabular-nums;
-        }
-        [data-testid="stMetric"] {
-            transition: border-color 180ms ease-out, transform 180ms ease-out;
+            box-shadow: 0 6px 18px rgba(2, 6, 23, 0.35);
+            transition: border-color 180ms ease-out, box-shadow 180ms ease-out;
         }
         [data-testid="stMetric"]:hover {
             border-color: #38bdf8;
+            box-shadow: 0 8px 22px rgba(14, 165, 233, 0.14);
+        }
+        [data-testid="stMetricLabel"] {
+            color: #94a3b8 !important;
+            font-size: 0.78rem !important;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        [data-testid="stMetricValue"] {
+            font-family: 'Space Grotesk', 'Inter', sans-serif !important;
+            color: #f8fafc !important;
+            font-size: 1.5rem !important;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
         }
         .exec-hero {
-            background: linear-gradient(120deg, #0f172a 0%, #172554 55%, #0c4a6e 100%);
-            border: 1px solid #38bdf844;
+            background: linear-gradient(125deg, #0f172a 0%, #172554 55%, #0c4a6e 100%);
+            border: 1px solid rgba(56, 189, 248, 0.28);
             border-radius: 14px;
             padding: 20px 24px;
-            margin-bottom: 16px;
-            box-shadow: 0 10px 25px rgba(2, 6, 23, 0.45);
+            margin-bottom: 18px;
+            box-shadow: 0 10px 28px rgba(2, 6, 23, 0.45);
         }
         .exec-hero h1 {
             margin: 0 0 6px 0;
-            font-size: 1.85rem;
+            font-size: 1.8rem;
             color: #f8fafc !important;
         }
         .exec-hero p {
-            margin: 0 0 12px 0;
+            margin: 0 0 14px 0;
             color: #cbd5e1;
-            font-size: 0.96rem;
+            font-size: 0.95rem;
+            max-width: 72ch;
+            line-height: 1.5;
         }
         .pill-row {
             display: flex;
@@ -334,16 +324,17 @@ def apply_alpine_executive_theme() -> None:
             gap: 8px;
         }
         .pill {
-            background: rgba(56, 189, 248, 0.14);
-            border: 1px solid rgba(56, 189, 248, 0.35);
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.32);
             color: #7dd3fc;
-            padding: 4px 10px;
+            padding: 4px 11px;
             border-radius: 999px;
-            font-size: 0.78rem;
+            font-size: 0.77rem;
             font-weight: 600;
+            font-variant-numeric: tabular-nums;
         }
         .stTabs [data-baseweb="tab-list"] {
-            gap: 8px;
+            gap: 6px;
             background-color: #0f1929;
             padding: 6px;
             border-radius: 10px;
@@ -355,10 +346,33 @@ def apply_alpine_executive_theme() -> None:
             border-radius: 8px;
             padding: 8px 16px;
             font-weight: 600;
+            transition: background-color 150ms ease, color 150ms ease;
+        }
+        .stTabs [data-baseweb="tab"]:hover {
+            color: #f8fafc;
+            background-color: rgba(56, 189, 248, 0.08);
         }
         .stTabs [aria-selected="true"] {
             background-color: #1d4ed8 !important;
             color: #ffffff !important;
+        }
+        .stDownloadButton > button {
+            background-color: #1e293b;
+            color: #f8fafc;
+            border: 1px solid #38bdf866;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: border-color 160ms ease, background-color 160ms ease;
+        }
+        .stDownloadButton > button:hover {
+            background-color: #1d4ed8;
+            border-color: #38bdf8;
+            color: #ffffff;
+        }
+        .stDownloadButton > button:focus-visible,
+        [data-baseweb="tab"]:focus-visible {
+            outline: 2px solid #38bdf8 !important;
+            outline-offset: 2px !important;
         }
         div[data-testid="stDataFrame"] {
             border: 1px solid #263854;
@@ -618,13 +632,17 @@ def build_cluster_map(
     )
 
     # Reference pins for major Peruvian glaciated cordilleras
-    for region_name, info in PERU_CORDILLERAS.items():
-        if "Overview" in region_name:
-            continue
+    cordillera_pins = [
+        ("Cordillera Vilcanota — Ausangate (Cusco)", -13.810, -71.240),
+        ("Cordillera Blanca — Pastoruri (Áncash)", -9.926, -77.193),
+        ("Cordillera Huaytapallana (Junín)", -11.918, -75.048),
+        ("Cordillera Apolobamba — Ananea (Puno)", -14.667, -69.517),
+    ]
+    for region_name, r_lat, r_lon in cordillera_pins:
         folium.Marker(
-            location=[info["lat"], info["lon"]],
+            location=[r_lat, r_lon],
             tooltip=region_name,
-            icon=folium.Icon(color="blue" if info["in_aoi"] else "cadetblue", icon="info-sign"),
+            icon=folium.Icon(color="blue", icon="info-sign"),
         ).add_to(fmap)
 
     for row in map_df.to_dict(orient="records"):
