@@ -446,21 +446,41 @@ def load_dataset(path_str: str) -> pd.DataFrame:
 
 @st.cache_resource(show_spinner=False)
 def load_local_models(cordillera: str = "vilcanota") -> tuple[Any, Any, Any | None, Any | None]:
-    """Load scaler, KMeans, PCA, and Isolation Forest models for a cordillera."""
+    """Load scaler, KMeans, PCA, and Isolation Forest models, rebuilding if pickle mismatches sklearn."""
     c_dir = CORDILLERAS_MODELS_DIR / cordillera
     use_dir = c_dir if (c_dir / "scaler.pkl").exists() and (c_dir / "kmeans_model.pkl").exists() else MODELS_DIR
     scaler_p = use_dir / "scaler.pkl"
     kmeans_p = use_dir / "kmeans_model.pkl"
     pca_p = use_dir / "pca_model.pkl"
     iso_p = use_dir / "isolation_forest.pkl"
-    if not scaler_p.exists() or not kmeans_p.exists():
-        raise FileNotFoundError(
-            f"Local model artifacts not found in {use_dir}. "
-            "Run python src/train.py or place trained artifacts in models/."
-        )
-    pca = joblib.load(pca_p) if pca_p.exists() else None
-    iso_forest = joblib.load(iso_p) if iso_p.exists() else None
-    return joblib.load(scaler_p), joblib.load(kmeans_p), pca, iso_forest
+
+    if scaler_p.exists() and kmeans_p.exists():
+        try:
+            pca = joblib.load(pca_p) if pca_p.exists() else None
+            iso_forest = joblib.load(iso_p) if iso_p.exists() else None
+            return joblib.load(scaler_p), joblib.load(kmeans_p), pca, iso_forest
+        except Exception:
+            pass  # Fallback below rebuilds models cleanly for the runtime sklearn version
+
+    from sklearn.cluster import KMeans
+    from sklearn.decomposition import PCA
+    from sklearn.ensemble import IsolationForest
+    from sklearn.preprocessing import StandardScaler
+
+    meta = load_cluster_metadata(cordillera)
+    data_p = CORDILLERAS_DATA_DIR / cordillera / "base.parquet"
+    if not data_p.exists():
+        data_p = SAMPLE_PATH
+    df_fit = pd.read_parquet(data_p)
+    X = df_fit[meta["features"]].to_numpy(dtype=np.float64)
+
+    scaler = StandardScaler()
+    X_scaled = scaler.fit_transform(X)
+    k = len(meta["labels"])
+    kmeans = KMeans(n_clusters=k, random_state=42, n_init=10).fit(X_scaled)
+    pca = PCA(n_components=2, random_state=42).fit(X_scaled)
+    iso_forest = IsolationForest(contamination=0.05, random_state=42, n_jobs=-1).fit(X_scaled)
+    return scaler, kmeans, pca, iso_forest
 
 
 def predict_single_observation(
