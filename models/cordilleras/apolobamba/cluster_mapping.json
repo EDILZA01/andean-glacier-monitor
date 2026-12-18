@@ -1,0 +1,45 @@
+{
+  "cordillera": "Cordillera Apolobamba — Ananea (Puno)",
+  "k": 4,
+  "features": [
+    "ndsi",
+    "ndwi",
+    "delta_ndsi",
+    "delta_ndwi"
+  ],
+  "cluster_to_label": {
+    "0": "Roca/suelo desnudo",
+    "1": "Nieve/hielo estable",
+    "2": "Retroceso glaciar",
+    "3": "Laguna en expansión"
+  },
+  "pixel_area_km2": 0.0004,
+  "resolucion_m": 20,
+  "crs": "EPSG:32719",
+  "bbox_wgs84": [
+    -69.57,
+    -14.71,
+    -69.47,
+    -14.62
+  ],
+  "escenas": {
+    "historica": {
+      "id": "S2A_MSIL2A_20220615T144741_R139_T19LDD_20220618T160732",
+      "fecha": "2022-06-15",
+      "nubes_escena": 2.3e-05,
+      "limpios_en_recorte": 1.0
+    },
+    "intermedia": {
+      "id": "S2B_MSIL2A_20240609T144739_R139_T19LDD_20240609T201620",
+      "fecha": "2024-06-09",
+      "nubes_escena": 0.000392,
+      "limpios_en_recorte": 1.0
+    },
+    "reciente": {
+      "id": "S2B_MSIL2A_20260808T144729_R139_T19LDD_20260808T181641",
+      "fecha": "2026-08-08",
+      "nubes_escena": 0.0,
+      "limpios_en_recorte": 1.0
+    }
+  }
+}

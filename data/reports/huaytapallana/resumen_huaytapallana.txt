@@ -1,0 +1,65 @@
+======================================================================
+RESUMEN – Cordillera Huaytapallana (Junín)
+======================================================================
+
+1. ESCENAS SATELITALES (SENTINEL-2 L2A)
+ - Historica  | 2022-07-29 | nubes escena: 0.0% | limpios en recorte: 100.0% | S2B_MSIL2A_20220729T151709_R125_T18LVM_20220730T190528
+ - Intermedia | 2024-07-03 | nubes escena: 0.0% | limpios en recorte: 100.0% | S2A_MSIL2A_20240703T151721_R125_T18LVM_20240705T192717
+ - Reciente   | 2026-08-07 | nubes escena: 0.0% | limpios en recorte: 100.0% | S2B_MSIL2A_20260807T151719_R125_T18LVM_20260807T201606
+
+2. GRILLA Y ÁREA DE ESTUDIO
+ - BBox (WGS84): [-75.1, -11.96, -75.0, -11.87]
+ - CRS: EPSG:32718 | resolución: 20 m (0.0004 km²/píxel)
+ - Grilla: 545 x 499 (271,955 píxeles) | ROI ≈ 108.78 km²
+
+3. DATASETS
+
+  [base_completo]
+   filas: 271,947 | columnas: 8 | nulos: 0 | duplicados: 0 | RAM: 41.61 MB
+   columnas: ['cordillera', 'lat', 'lon', 'fecha', 'ndsi', 'ndwi', 'delta_ndsi', 'delta_ndwi']
+   fechas: 2024-07-03
+   estadísticas descriptivas:
+                  min     25%     50%     75%     max    mean     std
+   ndsi       -1.0000 -0.6337 -0.5890 -0.4594  0.9702 -0.4073  0.4584
+   ndwi       -1.0000 -0.5292 -0.4499 -0.2231  1.0000 -0.3636  0.2495
+   delta_ndsi -1.4929 -0.0275 -0.0099  0.0026  1.1326 -0.0321  0.1149
+   delta_ndwi -0.9904 -0.0473 -0.0323 -0.0093  1.1893 -0.0306  0.0461
+
+  [base_muestra]
+   filas: 100,000 | columnas: 8 | nulos: 0 | duplicados: 0 | RAM: 15.3 MB
+   columnas: ['cordillera', 'lat', 'lon', 'fecha', 'ndsi', 'ndwi', 'delta_ndsi', 'delta_ndwi']
+   fechas: 2024-07-03
+   estadísticas descriptivas:
+                  min     25%     50%     75%     max    mean     std
+   ndsi       -1.0000 -0.6334 -0.5885 -0.4606  0.9662 -0.4073  0.4582
+   ndwi       -1.0000 -0.5296 -0.4500 -0.2242  1.0000 -0.3641  0.2491
+   delta_ndsi -1.4929 -0.0275 -0.0099  0.0027  1.1326 -0.0319  0.1145
+   delta_ndwi -0.9904 -0.0473 -0.0324 -0.0094  1.1893 -0.0306  0.0460
+
+  [incoming_muestra]
+   filas: 50,000 | columnas: 8 | nulos: 0 | duplicados: 0 | RAM: 7.65 MB
+   columnas: ['cordillera', 'lat', 'lon', 'fecha', 'ndsi', 'ndwi', 'delta_ndsi', 'delta_ndwi']
+   fechas: 2026-08-07
+   estadísticas descriptivas:
+                  min     25%     50%     75%     max    mean     std
+   ndsi       -1.0000 -0.6167 -0.5747 -0.4577  0.9819 -0.3930  0.4659
+   ndwi       -1.0000 -0.4938 -0.4234 -0.2319  1.0000 -0.3428  0.2417
+   delta_ndsi -1.2157  0.0009  0.0149  0.0306  1.3073  0.0167  0.0928
+   delta_ndwi -1.0571  0.0045  0.0265  0.0416  0.8253  0.0223  0.0451
+
+4. COMPOSICIÓN POR CLUSTER (escena base, k=4)
+ cluster            etiqueta  pixeles  porcentaje  area_km2    ndsi    ndwi  delta_ndsi  delta_ndwi
+       0  Roca/suelo desnudo   167185       61.48    66.874 -0.6183 -0.5138     -0.0101     -0.0434
+       1 Nieve/hielo estable    31123       11.44    12.449  0.8015  0.1364     -0.0379      0.0110
+       2   Retroceso glaciar     9472        3.48     3.789 -0.2638 -0.2016     -0.5051     -0.1401
+       3 Laguna en expansión    64167       23.60    25.667 -0.4628 -0.2382     -0.0164     -0.0013
+
+5. MÉTRICAS DEL MODELO FINAL
+   inertia=125746.3672, silhouette=0.4967, davies_bouldin=0.7412, calinski_harabasz=72696.5703
+
+6. LOTE INCOMING (distribución por etiqueta, %)
+etiqueta
+Laguna en expansión    77.27
+Nieve/hielo estable    11.47
+Roca/suelo desnudo     10.09
+Retroceso glaciar       1.17

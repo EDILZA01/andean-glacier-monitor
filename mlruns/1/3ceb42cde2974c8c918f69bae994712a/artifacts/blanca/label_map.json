@@ -1,0 +1,45 @@
+{
+  "cordillera": "Cordillera Blanca — Pastoruri (Áncash)",
+  "k": 4,
+  "features": [
+    "ndsi",
+    "ndwi",
+    "delta_ndsi",
+    "delta_ndwi"
+  ],
+  "cluster_to_label": {
+    "0": "Laguna en expansión",
+    "1": "Roca/suelo desnudo",
+    "2": "Nieve/hielo estable",
+    "3": "Retroceso glaciar"
+  },
+  "pixel_area_km2": 0.0004,
+  "resolucion_m": 20,
+  "crs": "EPSG:32718",
+  "bbox_wgs84": [
+    -77.25,
+    -9.98,
+    -77.14,
+    -9.88
+  ],
+  "escenas": {
+    "historica": {
+      "id": "S2B_MSIL2A_20220702T152649_R025_T18LTQ_20220703T023501",
+      "fecha": "2022-07-02",
+      "nubes_escena": 0.008417,
+      "limpios_en_recorte": 1.0
+    },
+    "intermedia": {
+      "id": "S2B_MSIL2A_20240601T152659_R025_T18LTQ_20240601T201705",
+      "fecha": "2024-06-01",
+      "nubes_escena": 0.00937,
+      "limpios_en_recorte": 1.0
+    },
+    "reciente": {
+      "id": "S2B_MSIL2A_20260611T152649_R025_T18LTQ_20260611T202839",
+      "fecha": "2026-06-11",
+      "nubes_escena": 0.044728,
+      "limpios_en_recorte": 1.0
+    }
+  }
+}

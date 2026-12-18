@@ -1,4 +1,5 @@
 {
+  "cordillera": "Cordillera Vilcanota — Ausangate (Cusco)",
   "k": 4,
   "features": [
     "ndsi",
@@ -14,6 +15,7 @@
   },
   "pixel_area_km2": 0.0004,
   "resolucion_m": 20,
+  "crs": "EPSG:32719",
   "bbox_wgs84": [
     -71.3,
     -13.88,

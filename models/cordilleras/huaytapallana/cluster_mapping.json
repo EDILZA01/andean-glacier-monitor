@@ -1,4 +1,5 @@
 {
+  "cordillera": "Cordillera Huaytapallana (Junín)",
   "k": 4,
   "features": [
     "ndsi",
@@ -14,29 +15,30 @@
   },
   "pixel_area_km2": 0.0004,
   "resolucion_m": 20,
+  "crs": "EPSG:32718",
   "bbox_wgs84": [
-    -71.3,
-    -13.88,
-    -71.18,
-    -13.76
+    -75.1,
+    -11.96,
+    -75.0,
+    -11.87
   ],
   "escenas": {
     "historica": {
-      "id": "S2A_MSIL2A_20220628T145741_R039_T19LBE_20220629T070926",
-      "fecha": "2022-06-28",
-      "nubes_escena": 0.001599,
+      "id": "S2B_MSIL2A_20220729T151709_R125_T18LVM_20220730T190528",
+      "fecha": "2022-07-29",
+      "nubes_escena": 0.000222,
       "limpios_en_recorte": 1.0
     },
     "intermedia": {
-      "id": "S2A_MSIL2A_20240717T145731_R039_T19LBE_20240717T212135",
-      "fecha": "2024-07-17",
-      "nubes_escena": 0.001384,
+      "id": "S2A_MSIL2A_20240703T151721_R125_T18LVM_20240705T192717",
+      "fecha": "2024-07-03",
+      "nubes_escena": 1.7e-05,
       "limpios_en_recorte": 1.0
     },
     "reciente": {
-      "id": "S2C_MSIL2A_20260826T145721_R039_T19LBE_20260826T194109",
-      "fecha": "2026-08-26",
-      "nubes_escena": 0.002535,
+      "id": "S2B_MSIL2A_20260807T151719_R125_T18LVM_20260807T201606",
+      "fecha": "2026-08-07",
+      "nubes_escena": 0.0,
       "limpios_en_recorte": 1.0
     }
   }

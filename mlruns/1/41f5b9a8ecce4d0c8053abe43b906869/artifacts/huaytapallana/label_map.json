@@ -1,0 +1,45 @@
+{
+  "cordillera": "Cordillera Huaytapallana (Junín)",
+  "k": 4,
+  "features": [
+    "ndsi",
+    "ndwi",
+    "delta_ndsi",
+    "delta_ndwi"
+  ],
+  "cluster_to_label": {
+    "0": "Roca/suelo desnudo",
+    "1": "Nieve/hielo estable",
+    "2": "Retroceso glaciar",
+    "3": "Laguna en expansión"
+  },
+  "pixel_area_km2": 0.0004,
+  "resolucion_m": 20,
+  "crs": "EPSG:32718",
+  "bbox_wgs84": [
+    -75.1,
+    -11.96,
+    -75.0,
+    -11.87
+  ],
+  "escenas": {
+    "historica": {
+      "id": "S2B_MSIL2A_20220729T151709_R125_T18LVM_20220730T190528",
+      "fecha": "2022-07-29",
+      "nubes_escena": 0.000222,
+      "limpios_en_recorte": 1.0
+    },
+    "intermedia": {
+      "id": "S2A_MSIL2A_20240703T151721_R125_T18LVM_20240705T192717",
+      "fecha": "2024-07-03",
+      "nubes_escena": 1.7e-05,
+      "limpios_en_recorte": 1.0
+    },
+    "reciente": {
+      "id": "S2B_MSIL2A_20260807T151719_R125_T18LVM_20260807T201606",
+      "fecha": "2026-08-07",
+      "nubes_escena": 0.0,
+      "limpios_en_recorte": 1.0
+    }
+  }
+}

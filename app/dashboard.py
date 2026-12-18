@@ -15,7 +15,11 @@ import streamlit as st
 from streamlit_folium import st_folium
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
+DATA_DIR = ROOT_DIR / "data"
+CORDILLERAS_DATA_DIR = DATA_DIR / "cordilleras"
+REPORTS_DIR = DATA_DIR / "reports"
 MODELS_DIR = ROOT_DIR / "models"
+CORDILLERAS_MODELS_DIR = MODELS_DIR / "cordilleras"
 SCALER_PATH = MODELS_DIR / "scaler.pkl"
 MODEL_PATH = MODELS_DIR / "kmeans_model.pkl"
 PCA_PATH = MODELS_DIR / "pca_model.pkl"
@@ -30,12 +34,19 @@ MAX_MAP_POINTS = 1500
 MAX_SCATTER_POINTS = 2000
 API_CHUNK_SIZE = 20000
 
-SAMPLE_PATH = ROOT_DIR / "data" / "sample" / "glacier_features.parquet"
-INCOMING_PATH = ROOT_DIR / "data" / "incoming" / "new_batch.parquet"
+SAMPLE_PATH = DATA_DIR / "sample" / "glacier_features.parquet"
+INCOMING_PATH = DATA_DIR / "incoming" / "new_batch.parquet"
 
-DATASET_OPTIONS = {
-    "Sample Dataset (data/sample/glacier_features.parquet)": SAMPLE_PATH,
-    "Incoming Batch (data/incoming/new_batch.parquet)": INCOMING_PATH,
+CORDILLERA_OPTIONS: dict[str, str] = {
+    "Cordillera Vilcanota — Ausangate (Cusco)": "vilcanota",
+    "Cordillera Blanca — Pastoruri (Áncash)": "blanca",
+    "Cordillera Huaytapallana (Junín)": "huaytapallana",
+    "Cordillera Apolobamba — Ananea (Puno)": "apolobamba",
+}
+
+BATCH_OPTIONS: dict[str, str] = {
+    "Base Dataset (2024)": "base",
+    "Incoming Batch (2026)": "incoming",
 }
 
 DEFAULT_CLUSTER_LABELS: dict[int, str] = {
@@ -369,9 +380,11 @@ def _style_chart(chart: alt.Chart, height: int = 300) -> alt.Chart:
 
 
 @st.cache_data(show_spinner=False)
-def load_cluster_metadata() -> dict[str, Any]:
-    """Load cluster labels, features, pixel area, and Sentinel-2 scene metadata."""
-    if not MAPPING_PATH.exists():
+def load_cluster_metadata(cordillera: str = "vilcanota") -> dict[str, Any]:
+    """Load cluster labels, features, pixel area, and Sentinel-2 scene metadata for a cordillera."""
+    c_map_path = CORDILLERAS_MODELS_DIR / cordillera / "cluster_mapping.json"
+    map_path = c_map_path if c_map_path.exists() else MAPPING_PATH
+    if not map_path.exists():
         return {
             "labels": dict(DEFAULT_CLUSTER_LABELS),
             "features": list(DEFAULT_FEATURE_COLS),
@@ -381,7 +394,7 @@ def load_cluster_metadata() -> dict[str, Any]:
             "scenes": {},
         }
 
-    with MAPPING_PATH.open("r", encoding="utf-8") as fh:
+    with map_path.open("r", encoding="utf-8") as fh:
         data = json.load(fh)
 
     raw_labels = data.get("cluster_to_label", {})
@@ -428,35 +441,42 @@ def load_dataset(path_str: str) -> pd.DataFrame:
 
 
 @st.cache_resource(show_spinner=False)
-def load_local_models() -> tuple[Any, Any, Any | None, Any | None]:
-    """Load scaler, KMeans, PCA, and Isolation Forest models for offline fallback."""
-    if not SCALER_PATH.exists() or not MODEL_PATH.exists():
+def load_local_models(cordillera: str = "vilcanota") -> tuple[Any, Any, Any | None, Any | None]:
+    """Load scaler, KMeans, PCA, and Isolation Forest models for a cordillera."""
+    c_dir = CORDILLERAS_MODELS_DIR / cordillera
+    use_dir = c_dir if (c_dir / "scaler.pkl").exists() and (c_dir / "kmeans_model.pkl").exists() else MODELS_DIR
+    scaler_p = use_dir / "scaler.pkl"
+    kmeans_p = use_dir / "kmeans_model.pkl"
+    pca_p = use_dir / "pca_model.pkl"
+    iso_p = use_dir / "isolation_forest.pkl"
+    if not scaler_p.exists() or not kmeans_p.exists():
         raise FileNotFoundError(
-            f"Local model artifacts not found in {MODELS_DIR}. "
+            f"Local model artifacts not found in {use_dir}. "
             "Run python src/train.py or place trained artifacts in models/."
         )
-    pca = joblib.load(PCA_PATH) if PCA_PATH.exists() else None
-    iso_forest = joblib.load(ISO_FOREST_PATH) if ISO_FOREST_PATH.exists() else None
-    return joblib.load(SCALER_PATH), joblib.load(MODEL_PATH), pca, iso_forest
+    pca = joblib.load(pca_p) if pca_p.exists() else None
+    iso_forest = joblib.load(iso_p) if iso_p.exists() else None
+    return joblib.load(scaler_p), joblib.load(kmeans_p), pca, iso_forest
 
 
 def predict_single_observation(
     obs: dict[str, float],
     feature_cols: list[str],
     cluster_labels: dict[int, str],
+    cordillera: str = "vilcanota",
 ) -> dict[str, Any]:
     """Predict a single pixel observation in real time via API or local fallback."""
     try:
         resp = requests.post(
             f"{API_URL}/predict",
-            json={"observations": [obs]},
+            json={"cordillera": cordillera, "observations": [obs]},
             timeout=3,
         )
         resp.raise_for_status()
         item = resp.json()["predictions"][0]
         return {"source": "FastAPI Backend", **item}
     except Exception:
-        scaler, kmeans, pca, iso_forest = load_local_models()
+        scaler, kmeans, pca, iso_forest = load_local_models(cordillera)
         arr = np.array([[obs[c] for c in feature_cols]], dtype=np.float64)
         scaled = scaler.transform(arr)
         scaled_km = (
@@ -488,6 +508,7 @@ def predict_dataframe(
     path_str: str,
     feature_cols: tuple[str, ...],
     cluster_labels: dict[int, str],
+    cordillera: str = "vilcanota",
 ) -> tuple[pd.DataFrame, str, str | None]:
     """Load a dataset and predict clusters, PCA coords, and anomalies."""
     df = load_dataset(path_str)
@@ -506,7 +527,7 @@ def predict_dataframe(
             chunk = observations[start : start + API_CHUNK_SIZE]
             response = requests.post(
                 f"{API_URL}/predict",
-                json={"observations": chunk},
+                json={"cordillera": cordillera, "observations": chunk},
                 timeout=10,
             )
             response.raise_for_status()
@@ -526,7 +547,7 @@ def predict_dataframe(
         result_df["anomaly_score"] = all_scores
         return result_df, "FastAPI Backend", None
     except Exception as exc:
-        scaler, kmeans, pca, iso_forest = load_local_models()
+        scaler, kmeans, pca, iso_forest = load_local_models(cordillera)
         scaled = scaler.transform(df[feat_list].to_numpy())
         scaled_km = (
             scaled.astype(kmeans.cluster_centers_.dtype, copy=False)
@@ -689,14 +710,19 @@ def get_latest_mlflow_metrics() -> dict[str, Any] | None:
         return None
 
 
-def find_mlflow_artifact_csv(filename: str) -> pd.DataFrame | None:
-    """Find and load a CSV report artifact stored under mlruns/."""
-    if not MLRUNS_DIR.exists():
-        return None
-    matches = list(MLRUNS_DIR.rglob(filename))
-    if not matches:
-        return None
-    return pd.read_csv(matches[0])
+def find_report_csv(filename: str, cordillera: str = "vilcanota") -> pd.DataFrame | None:
+    """Find and load a CSV report from data/reports/<cordillera>/ or mlruns/."""
+    c_csv = REPORTS_DIR / cordillera / filename
+    if c_csv.exists():
+        return pd.read_csv(c_csv)
+    root_csv = REPORTS_DIR / filename
+    if root_csv.exists():
+        return pd.read_csv(root_csv)
+    if MLRUNS_DIR.exists():
+        matches = list(MLRUNS_DIR.rglob(filename))
+        if matches:
+            return pd.read_csv(matches[0])
+    return None
 
 
 def summarize_clusters(df: pd.DataFrame, pixel_area_km2: float) -> pd.DataFrame:
@@ -739,12 +765,6 @@ def main() -> None:
     )
     apply_alpine_executive_theme()
 
-    meta = load_cluster_metadata()
-    cluster_labels: dict[int, str] = meta["labels"]
-    feature_cols: list[str] = meta["features"]
-    pixel_area_km2: float = meta["pixel_area_km2"]
-    color_scale = _cluster_color_scale(cluster_labels)
-
     # Language selector at top of sidebar
     lang = st.sidebar.radio(
         "Language / Idioma",
@@ -755,13 +775,31 @@ def main() -> None:
 
     # Sidebar controls
     st.sidebar.header(t["sidebar_header"])
-    selected_label = st.sidebar.selectbox(
-        t["dataset_batch"],
-        options=list(DATASET_OPTIONS.keys()),
+    selected_cordillera_label = st.sidebar.selectbox(
+        t["peru_region_label"],
+        options=list(CORDILLERA_OPTIONS.keys()),
     )
-    if selected_label is None:
+    if selected_cordillera_label is None:
         return
-    dataset_path = DATASET_OPTIONS[selected_label]
+    cordillera_slug = CORDILLERA_OPTIONS[selected_cordillera_label]
+
+    selected_batch_label = st.sidebar.selectbox(
+        t["dataset_batch"],
+        options=list(BATCH_OPTIONS.keys()),
+    )
+    if selected_batch_label is None:
+        return
+    batch_kind = BATCH_OPTIONS[selected_batch_label]
+
+    meta = load_cluster_metadata(cordillera_slug)
+    cluster_labels: dict[int, str] = meta["labels"]
+    feature_cols: list[str] = meta["features"]
+    pixel_area_km2: float = meta["pixel_area_km2"]
+    color_scale = _cluster_color_scale(cluster_labels)
+
+    c_dataset_path = CORDILLERAS_DATA_DIR / cordillera_slug / f"{batch_kind}.parquet"
+    fallback_path = SAMPLE_PATH if batch_kind == "base" else INCOMING_PATH
+    dataset_path = c_dataset_path if c_dataset_path.exists() else fallback_path
 
     if not dataset_path.exists():
         st.error(
@@ -771,7 +809,7 @@ def main() -> None:
         return
 
     predicted_df, inference_mode, fallback_notice = predict_dataframe(
-        str(dataset_path), tuple(feature_cols), cluster_labels
+        str(dataset_path), tuple(feature_cols), cluster_labels, cordillera=cordillera_slug
     )
 
     date_col = "date" if "date" in predicted_df.columns else "fecha"
@@ -922,9 +960,9 @@ def main() -> None:
 
         ctrl_col1, ctrl_col2 = st.columns([1, 1])
         with ctrl_col1:
-            selected_region = st.selectbox(
+            selected_view = st.selectbox(
                 t["peru_region_label"],
-                options=list(PERU_CORDILLERAS.keys()),
+                options=[selected_cordillera_label, "Peru National Overview (All Glaciated Ranges)"],
             )
         with ctrl_col2:
             selected_preset = st.selectbox(
@@ -932,14 +970,16 @@ def main() -> None:
                 options=list(preset_options.keys()),
             )
 
-        region_info = PERU_CORDILLERAS[selected_region]
         hotspot_pt = preset_options.get(selected_preset)
         if hotspot_pt is not None:
             highlight_pt: tuple[float, float] | None = hotspot_pt
             map_zoom = 12
+        elif "Overview" in str(selected_view):
+            highlight_pt = (-12.000, -74.000)
+            map_zoom = 6
         else:
-            highlight_pt = (float(region_info["lat"]), float(region_info["lon"]))
-            map_zoom = int(region_info["zoom"])
+            highlight_pt = (float(filtered_df["lat"].mean()), float(filtered_df["lon"].mean()))
+            map_zoom = 11
 
         map_col, insp_col = st.columns([3, 2])
         with map_col:
@@ -957,22 +997,20 @@ def main() -> None:
                 returned_objects=["last_object_clicked", "last_clicked"],
             )
 
-        if "last_region" not in st.session_state:
-            st.session_state["last_region"] = selected_region
+        if "last_cordillera" not in st.session_state:
+            st.session_state["last_cordillera"] = cordillera_slug
             st.session_state["last_preset"] = selected_preset
 
         region_changed = (
-            st.session_state["last_region"] != selected_region
+            st.session_state["last_cordillera"] != cordillera_slug
             or st.session_state["last_preset"] != selected_preset
         )
-        st.session_state["last_region"] = selected_region
+        st.session_state["last_cordillera"] = cordillera_slug
         st.session_state["last_preset"] = selected_preset
 
         clicked = (map_state or {}).get("last_object_clicked") or (map_state or {}).get("last_clicked")
         if region_changed and highlight_pt is not None:
             inspect_lat, inspect_lon = highlight_pt
-        elif not region_info["in_aoi"] and hotspot_pt is None and not (clicked and abs(float(clicked.get("lat", 0)) - float(region_info["lat"])) < 1.0):
-            inspect_lat, inspect_lon = float(region_info["lat"]), float(region_info["lon"])
         elif clicked and "lat" in clicked and "lng" in clicked:
             inspect_lat, inspect_lon = float(clicked["lat"]), float(clicked["lng"])
         elif highlight_pt is not None:
@@ -1018,17 +1056,17 @@ def main() -> None:
             else:
                 st.info(t["sim_mode_badge"])
                 st.markdown(f"**{t['live_coord_title']}**")
-                def_obs = region_info["default_obs"]
-                region_key = selected_region.split("—")[0].strip().replace(" ", "_")
-                g_ndsi = st.slider("NDSI", -1.0, 1.0, float(def_obs["ndsi"]), 0.01, key=f"geo_ndsi_{region_key}")
-                g_ndwi = st.slider("NDWI", -1.0, 1.0, float(def_obs["ndwi"]), 0.01, key=f"geo_ndwi_{region_key}")
-                g_dndsi = st.slider("ΔNDSI", -2.0, 2.0, float(def_obs["delta_ndsi"]), 0.01, key=f"geo_dndsi_{region_key}")
-                g_dndwi = st.slider("ΔNDWI", -2.0, 2.0, float(def_obs["delta_ndwi"]), 0.01, key=f"geo_dndwi_{region_key}")
+                def_obs = {"ndsi": 0.35, "ndwi": 0.25, "delta_ndsi": -0.40, "delta_ndwi": 0.35}
+                g_ndsi = st.slider("NDSI", -1.0, 1.0, float(def_obs["ndsi"]), 0.01, key=f"geo_ndsi_{cordillera_slug}")
+                g_ndwi = st.slider("NDWI", -1.0, 1.0, float(def_obs["ndwi"]), 0.01, key=f"geo_ndwi_{cordillera_slug}")
+                g_dndsi = st.slider("ΔNDSI", -2.0, 2.0, float(def_obs["delta_ndsi"]), 0.01, key=f"geo_dndsi_{cordillera_slug}")
+                g_dndwi = st.slider("ΔNDWI", -2.0, 2.0, float(def_obs["delta_ndwi"]), 0.01, key=f"geo_dndwi_{cordillera_slug}")
 
                 geo_pred = predict_single_observation(
                     {"ndsi": g_ndsi, "ndwi": g_ndwi, "delta_ndsi": g_dndsi, "delta_ndwi": g_dndwi},
                     feature_cols,
                     cluster_labels,
+                    cordillera=cordillera_slug,
                 )
                 gc1, gc2 = st.columns(2)
                 gc1.metric(t["pred_cat"], geo_pred["label"], f"Cluster {geo_pred['cluster']}")
@@ -1065,12 +1103,14 @@ def main() -> None:
 
         with c_top2:
             st.subheader(t["batch_comp_title"])
-            if SAMPLE_PATH.exists() and INCOMING_PATH.exists():
+            c_base_p = CORDILLERAS_DATA_DIR / cordillera_slug / "base.parquet"
+            c_inc_p = CORDILLERAS_DATA_DIR / cordillera_slug / "incoming.parquet"
+            if c_base_p.exists() and c_inc_p.exists():
                 base_df, _, _ = predict_dataframe(
-                    str(SAMPLE_PATH), tuple(feature_cols), cluster_labels
+                    str(c_base_p), tuple(feature_cols), cluster_labels, cordillera=cordillera_slug
                 )
                 inc_df, _, _ = predict_dataframe(
-                    str(INCOMING_PATH), tuple(feature_cols), cluster_labels
+                    str(c_inc_p), tuple(feature_cols), cluster_labels, cordillera=cordillera_slug
                 )
                 base_sum = summarize_clusters(base_df, pixel_area_km2)[
                     ["Category", "Share (%)"]
@@ -1179,6 +1219,7 @@ def main() -> None:
             },
             feature_cols,
             cluster_labels,
+            cordillera=cordillera_slug,
         )
 
         with sim_col2:
@@ -1276,7 +1317,7 @@ def main() -> None:
                 st.info("No MLflow runs found yet.")
 
         with ml_col2:
-            k_metrics_df = find_mlflow_artifact_csv("metricas_por_k.csv")
+            k_metrics_df = find_report_csv("metricas_por_k.csv", cordillera=cordillera_slug)
             if k_metrics_df is not None:
                 k_col1, k_col2 = st.columns(2)
                 with k_col1:
@@ -1302,10 +1343,15 @@ def main() -> None:
                     )
                     st.altair_chart(_style_chart(sil_chart, height=250), use_container_width=True)
 
-        full_summary_df = find_mlflow_artifact_csv("resumen_clusters.csv")
+        full_summary_df = find_report_csv("resumen_clusters.csv", cordillera=cordillera_slug)
         if full_summary_df is not None:
             st.markdown(f"**{t['full_summary_title']}**")
             st.dataframe(full_summary_df, width="stretch", hide_index=True)
+
+        all_datasets_df = find_report_csv("resumen_datasets.csv", cordillera=cordillera_slug)
+        if all_datasets_df is not None:
+            st.markdown("**Peru 4-Cordillera Dataset Summary (`resumen_datasets.csv`)**")
+            st.dataframe(all_datasets_df, width="stretch", hide_index=True)
 
         st.divider()
         st.subheader(t["export_title"])

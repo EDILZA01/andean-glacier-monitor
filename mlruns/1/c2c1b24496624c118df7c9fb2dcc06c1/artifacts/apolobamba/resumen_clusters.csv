@@ -1,0 +1,5 @@
+cluster,etiqueta,pixeles,porcentaje,area_km2,ndsi,ndwi,delta_ndsi,delta_ndwi
+0,Roca/suelo desnudo,164546,60.88,65.818,-0.4882,-0.3828,0.0148,-0.0038
+1,Retroceso glaciar,3509,1.3,1.404,0.0131,-0.1204,-0.6585,-0.2118
+2,Laguna en expansión,18470,6.83,7.388,0.7132,0.7522,0.1642,0.093
+3,Nieve/hielo estable,83751,30.99,33.5,-0.1001,-0.0915,0.0218,0.0097

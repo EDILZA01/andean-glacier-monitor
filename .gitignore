@@ -14,7 +14,9 @@ env/
 Thumbs.db
 *.log
 
-# Local MLflow database and raw export bundle (active artifacts live in data/ and models/)
+# Local MLflow database and raw export bundles (active artifacts live in data/ and models/)
 mlflow.db
 vilcanota_artefactos/
+glaciares_artefactos/
+datasets_completos_por_cordillera/
 dataset_base_completo.csv
