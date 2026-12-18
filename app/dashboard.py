@@ -825,7 +825,6 @@ def main() -> None:
     conf_label = "Model Confidence" if lang == "English" else "Confianza del Modelo"
 
     st.title(t["hero_title"])
-    st.caption(f"{selected_cordillera_label} · {selected_batch_label}")
 
     if fallback_notice:
         st.info(fallback_notice)
