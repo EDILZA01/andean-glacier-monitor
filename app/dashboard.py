@@ -671,6 +671,19 @@ def build_cluster_map(
         f"{legend_items}"
         "</div>"
     )
+    hover_css = """
+    <style>
+    path.leaflet-interactive {
+        transition: stroke 120ms ease, stroke-width 120ms ease, fill-opacity 120ms ease;
+    }
+    path.leaflet-interactive:hover {
+        stroke: #ffffff !important;
+        stroke-width: 3px !important;
+        fill-opacity: 1.0 !important;
+    }
+    </style>
+    """
+    fmap.get_root().html.add_child(folium.Element(hover_css))
     fmap.get_root().html.add_child(folium.Element(legend_html))
     return fmap, len(map_df), total_rows
 
@@ -788,9 +801,14 @@ def main() -> None:
 
     # Sidebar controls
     st.sidebar.header(t["sidebar_header"])
+    cordillera_names = list(CORDILLERA_OPTIONS.keys())
+    if "active_cordillera" not in st.session_state:
+        st.session_state["active_cordillera"] = cordillera_names[0]
+
     selected_cordillera_label = st.sidebar.selectbox(
         t["peru_region_label"],
-        options=list(CORDILLERA_OPTIONS.keys()),
+        options=cordillera_names,
+        key="active_cordillera",
     )
     if selected_cordillera_label is None:
         return
@@ -972,16 +990,22 @@ def main() -> None:
             )
 
         ctrl_col1, ctrl_col2 = st.columns([1, 1])
+        view_options = [t["map_view_peru"]] + cordillera_names
         with ctrl_col1:
             selected_view = st.selectbox(
                 t["map_view_label"],
-                options=[t["map_view_aoi"], t["map_view_peru"]],
+                options=view_options,
+                index=view_options.index(selected_cordillera_label),
             )
         with ctrl_col2:
             selected_preset = st.selectbox(
                 t["hotspot_label"],
                 options=list(preset_options.keys()),
             )
+
+        if selected_view in CORDILLERA_OPTIONS and selected_view != selected_cordillera_label:
+            st.session_state["active_cordillera"] = selected_view
+            st.rerun()
 
         hotspot_pt = preset_options.get(selected_preset)
         if hotspot_pt is not None:
