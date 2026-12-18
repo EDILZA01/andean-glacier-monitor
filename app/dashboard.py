@@ -989,8 +989,23 @@ def main() -> None:
 
         map_col, insp_col = st.columns([3, 2])
         with map_col:
+            if selected_view == t["map_view_peru"]:
+                # Plot sampled pixels from all 4 cordilleras simultaneously
+                all_frames = []
+                for c_slug in CORDILLERA_OPTIONS.values():
+                    c_p = CORDILLERAS_DATA_DIR / c_slug / f"{batch_kind}.parquet"
+                    if c_p.exists():
+                        c_meta = load_cluster_metadata(c_slug)
+                        c_df, _, _ = predict_dataframe(
+                            str(c_p), tuple(c_meta["features"]), c_meta["labels"], cordillera=c_slug
+                        )
+                        all_frames.append(c_df.sample(n=min(375, len(c_df)), random_state=42))
+                map_input_df = pd.concat(all_frames, ignore_index=True) if all_frames else filtered_df
+            else:
+                map_input_df = filtered_df
+
             cluster_map, plotted_rows, total_filtered = build_cluster_map(
-                filtered_df, cluster_labels, highlight_point=highlight_pt, zoom_start=map_zoom
+                map_input_df, cluster_labels, highlight_point=highlight_pt, zoom_start=map_zoom
             )
             if plotted_rows < total_filtered:
                 st.caption(
